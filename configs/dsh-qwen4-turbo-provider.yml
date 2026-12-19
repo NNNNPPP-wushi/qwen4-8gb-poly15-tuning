@@ -1,21 +1,35 @@
-MIT License
+# DSH provider snippet — merge the `qwen4-turbo:` block into
+# ~/.dsh/profiles/desktop/cordis.patch.yml → llm-pi-ai → config → providers
+# (a sibling of the existing `strata-local:` entry).
+#
+# IMPORTANT: contextWindow must satisfy
+#   contextWindow - maxTokens - 65536 (DSH compaction headroom) > 0
+# 131072 - 32768 - 65536 = 32768 ✓  (65536 would fail with MODEL_SWITCH_COMPACTION_FAILED)
+# The engine must also be started with --context 131072.
 
-Copyright (c) 2026 NNNNPPP-wushi
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+      qwen4-turbo:
+        displayName: Qwen4-8G-Turbo (poly15)
+        api: openai-completions
+        baseURL: http://127.0.0.1:8051/v1
+        apiKeyEnv: STRATA_LOCAL_KEY   # 8051 ignores the key; any existing credential ref works
+        reasoning: high
+        streamIdleTimeoutMs: 3600000
+        retryPolicy:
+          mode: normal
+          retryableCodes: [ RATE_LIMIT, SERVER, TIMEOUT, TRANSPORT ]
+          backoff: {}
+        compat:
+          supportsStore: false
+          thinkingFormat: openai
+        models:
+          - id: Qwen4-35B-A3B
+            name: Qwen4 35B A3B (poly15 tuned)
+            contextWindow: 131072
+            maxTokens: 32768
+            input: [ text ]
+            reasoningEfforts:
+              off:
+              low: low
+              medium: high
+              high: high
+              max: xhigh
