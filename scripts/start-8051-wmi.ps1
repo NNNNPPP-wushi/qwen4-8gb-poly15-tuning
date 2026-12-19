@@ -1,21 +1,35 @@
-MIT License
+# Start the Qwen4-8G-Turbo server (8051) detached from the current process tree,
+# so it survives a DSH restart. Then wait for /health == ready and give the
+# serve.py + engine worker High priority.
+#
+# Usage:  pwsh -File .\start-8051-wmi.ps1
+#         pwsh -File .\start-8051-wmi.ps1 -QwenDir 'D:\Qwen4\Qwen4-8G-Turbo' -Context 131072
 
-Copyright (c) 2026 NNNNPPP-wushi
+param(
+    [string]$QwenDir = 'D:\Qwen4\Qwen4-8G-Turbo',
+    [int]$Context = 131072,
+    [int]$Port = 8051
+)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+$ErrorActionPreference = 'Stop'
+$cmd = 'cmd.exe /c "cd /d ' + $QwenDir + ' && Qwen4.cmd start --context ' + $Context + ' > runtime\start_wmi.log 2>&1"'
+$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd }
+Write-Host "Win32_Process.Create -> ReturnValue=$($r.ReturnValue) pid=$($r.ProcessId)"
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+$h = $null
+for ($i = 0; $i -lt 100; $i++) {
+    try {
+        $h = (Invoke-WebRequest "http://127.0.0.1:$Port/health" -TimeoutSec 3 -UseBasicParsing).Content | ConvertFrom-Json
+        if ($h.state -eq 'ready') { break }
+    } catch { }
+    Start-Sleep -Seconds 3
+}
+if (-not $h -or $h.state -ne 'ready') {
+    Write-Host 'not ready; see runtime\server.log'
+    exit 1
+}
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+foreach ($procId in @($h.pid, $h.worker_pid)) {
+    try { (Get-Process -Id $procId -ErrorAction SilentlyContinue).PriorityClass = 'High' } catch { }
+}
+Write-Host "ready: pid=$($h.pid) worker=$($h.worker_pid) ctx=$($h.context)"
