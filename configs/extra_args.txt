@@ -19,3 +19,4 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+--window 8 --lookup 3 --prompt-cache 4 --draft-cache-boost 2.0 --defer-rank -1 --snap-dtype fp16 --tail-skip 4 --cache-bias 0.5 --prefill-cache-bias 0.5 --dense-requant q4_k --vram-reserve-mib 128 --threads 12 --prompt-int8 --expert-swaps 256
